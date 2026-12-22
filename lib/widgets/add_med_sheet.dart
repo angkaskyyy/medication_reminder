@@ -135,7 +135,7 @@ class _AddMedSheetState extends State<AddMedSheet> {
     try {
       final dose = double.tryParse(_doseController.text.replaceAll(',', '.')) ?? 1.0;
       final stock = int.tryParse(_stockController.text.trim()) ?? 10;
-      final instruction = _selectedInstruction == 'Kustom'
+      final instruction = (_selectedInstruction == 'Kustom' || _selectedInstruction == 'Custom')
           ? (_customInstructionController.text.trim().isEmpty
               ? 'Sesudah makan'
               : _customInstructionController.text.trim())
@@ -230,7 +230,7 @@ class _AddMedSheetState extends State<AddMedSheet> {
       ),
       padding: EdgeInsets.fromLTRB(
         20,
-        16,
+        32,
         20,
         MediaQuery.of(context).viewInsets.bottom + 24,
       ),
@@ -407,20 +407,24 @@ class _AddMedSheetState extends State<AddMedSheet> {
                 );
               }).toList(),
             ),
-            if (_selectedInstruction == 'Kustom') ...[
+            if (_selectedInstruction == 'Custom' || _selectedInstruction == 'Kustom') ...[
               const SizedBox(height: 8),
               TextField(
                 controller: _customInstructionController,
                 style: TextStyle(color: textColor),
                 decoration: InputDecoration(
                   hintText: isEn
-                      ? 'Write custom instruction...'
+                      ? 'Enter custom instructions...'
                       : 'Tulis aturan pakai kustom...',
                   hintStyle:
                       TextStyle(color: textColor.withValues(alpha: 0.45)),
                   filled: true,
                   fillColor: fieldFill,
                   border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: borderCol),
+                  ),
+                  enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide(color: borderCol),
                   ),

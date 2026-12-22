@@ -125,41 +125,65 @@ class SettingsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final isEn = language == 'en';
 
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        _buildMenuCard(
-          context,
-          icon: Icons.dark_mode_rounded,
-          title: isEn ? 'Appearance Theme' : 'Tema Tampilan',
-          subtitle: isDark ? (isEn ? 'Dark' : 'Gelap') : (isEn ? 'Light' : 'Terang'),
-          onTap: () => _showThemeBottomSheet(context),
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 12.0),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  isEn ? 'Settings' : 'Pengaturan',
+                  style: const TextStyle(
+                      fontSize: 22, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  _buildMenuCard(
+                    context,
+                    icon: Icons.dark_mode_rounded,
+                    title: isEn ? 'Appearance Theme' : 'Tema Tampilan',
+                    subtitle: isDark ? (isEn ? 'Dark' : 'Gelap') : (isEn ? 'Light' : 'Terang'),
+                    onTap: () => _showThemeBottomSheet(context),
+                  ),
+                  _buildMenuCard(
+                    context,
+                    icon: Icons.language_rounded,
+                    title: isEn ? 'Language' : 'Bahasa',
+                    subtitle: isEn ? 'English' : 'Indonesia',
+                    onTap: () => _showLanguageBottomSheet(context),
+                  ),
+                  _buildMenuCard(
+                    context,
+                    icon: Icons.notifications_active_rounded,
+                    title: isEn ? 'Notification Test' : 'Tes Notifikasi',
+                    subtitle: isEn ? 'Test liquid/solid' : 'Tes cair/padat',
+                    onTap: () => _showTestNotificationBottomSheet(context),
+                  ),
+                  _buildMenuCard(
+                    context,
+                    icon: Icons.info_outline_rounded,
+                    title: isEn ? 'About App' : 'Tentang Aplikasi',
+                    subtitle: 'v0.1.beta1',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => AboutScreen(isDark: isDark, language: language)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        _buildMenuCard(
-          context,
-          icon: Icons.language_rounded,
-          title: isEn ? 'Language' : 'Bahasa',
-          subtitle: isEn ? 'English' : 'Indonesia',
-          onTap: () => _showLanguageBottomSheet(context),
-        ),
-        _buildMenuCard(
-          context,
-          icon: Icons.notifications_active_rounded,
-          title: isEn ? 'Notification Test' : 'Tes Notifikasi',
-          subtitle: isEn ? 'Test liquid/solid' : 'Tes cair/padat',
-          onTap: () => _showTestNotificationBottomSheet(context),
-        ),
-        _buildMenuCard(
-          context,
-          icon: Icons.info_outline_rounded,
-          title: isEn ? 'About App' : 'Tentang Aplikasi',
-          subtitle: 'v0.1.beta1',
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => AboutScreen(isDark: isDark, language: language)),
-          ),
-        ),
-      ],
+      ),
     );
   }
 

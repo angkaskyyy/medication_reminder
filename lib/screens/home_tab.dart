@@ -272,11 +272,37 @@ class HomeTab extends StatelessWidget {
 
     return SafeArea(
       bottom: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 110),
-        children: [
-          // 1. Header Profil & Kepatuhan
-          LiquidGlassCard(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 12.0),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 110),
+          children: [
+            Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.asset(
+                    'assets/icon/logo.png',
+                    width: 28,
+                    height: 28,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => const Icon(Icons.medical_services_rounded, size: 28),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  'Medical Reminder',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: textColor,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            // 1. Header Profil & Kepatuhan
+            LiquidGlassCard(
             isDark: isDark,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
