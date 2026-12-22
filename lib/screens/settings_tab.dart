@@ -1,3 +1,5 @@
+import 'about_screen.dart';
+
 import 'package:flutter/material.dart';
 import '../services/notif_service.dart';
 import '../theme/app_theme.dart';
