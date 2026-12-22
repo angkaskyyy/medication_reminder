@@ -371,6 +371,8 @@ class HomeTab extends StatelessWidget {
                   onPressed: () => onDateSelected(
                       selectedDate.subtract(const Duration(days: 7))),
                   icon: Icon(Icons.chevron_left_rounded, color: textColor),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 28, minHeight: 36),
                 ),
                 Expanded(
                   child: Row(
@@ -378,41 +380,42 @@ class HomeTab extends StatelessWidget {
                     children: List.generate(7, (idx) {
                       final day = weekStart.add(Duration(days: idx));
                       final isSelected = _isSameDay(day, selectedDate);
-                      return GestureDetector(
-                        onTap: () => onDateSelected(day),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? const Color(0xFF4FD1C5)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Column(
-                            children: [
-                              Text(
-                                dayNames[idx],
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: isSelected
-                                      ? const Color(0xFF0F172A)
-                                      : subColor,
+                      return Expanded(
+                        child: GestureDetector(
+                          onTap: () => onDateSelected(day),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? const Color(0xFF4FD1C5)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Column(
+                              children: [
+                                Text(
+                                  dayNames[idx],
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: isSelected
+                                        ? const Color(0xFF0F172A)
+                                        : subColor,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${day.day}',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                  color: isSelected
-                                      ? const Color(0xFF0F172A)
-                                      : textColor,
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${day.day}',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                    color: isSelected
+                                        ? const Color(0xFF0F172A)
+                                        : textColor,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       );
@@ -423,6 +426,8 @@ class HomeTab extends StatelessWidget {
                   onPressed: () =>
                       onDateSelected(selectedDate.add(const Duration(days: 7))),
                   icon: Icon(Icons.chevron_right_rounded, color: textColor),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 28, minHeight: 36),
                 ),
               ],
             ),

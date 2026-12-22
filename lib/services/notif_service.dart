@@ -1,7 +1,13 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:intl/intl.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
+import '../database/db_helper.dart';
+
+@pragma('vm:entry-point')
+void notificationTapBackground(NotificationResponse response) {
+  // Process actions in background if necessary
+}
 
 class NotifService {
   NotifService._();
@@ -10,15 +16,24 @@ class NotifService {
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
 
-  Future<void> init() async {
+  Future<void> init({String language = 'id'}) async {
     tz.initializeTimeZones();
     try {
       tz.setLocalLocation(tz.getLocation('Asia/Jakarta'));
     } catch (_) {}
 
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
-    const initSettings = InitializationSettings(android: androidInit);
-    await _plugin.initialize(settings: initSettings);
+    const initSettings = InitializationSettings(
+      android: androidInit,
+    );
+    
+    await _plugin.initialize(
+      settings: initSettings,
+      onDidReceiveNotificationResponse: (details) async {
+        _handleNotificationAction(details, language);
+      },
+      onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
+    );
 
     final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
@@ -53,22 +68,55 @@ class NotifService {
         playSound: true,
       ),
     );
-
-
   }
 
-  /// Jadwalkan notifikasi pada waktu spesifik (DateTime)
+  Future<void> _handleNotificationAction(NotificationResponse details, String language) async {
+    final payload = details.payload;
+    final actionId = details.actionId;
+    if (payload == null) return;
+    final parts = payload.split('|');
+    final medId = int.tryParse(parts[0]) ?? 0;
+    final scheduleId = int.tryParse(parts[1]) ?? 0;
+    final isLiquid = parts[2] == 'true';
+    final name = parts[3];
+    final doseSummary = parts[4];
+
+    if (actionId == 'ACTION_TAKE') {
+      final nowStr = DateFormat('HH:mm').format(DateTime.now());
+      await DbHelper.instance.markAsTaken(
+        scheduleId: scheduleId,
+        medicationId: medId,
+        takenAt: nowStr,
+      );
+    } else if (actionId == 'ACTION_SKIP') {
+      await DbHelper.instance.markAsSkipped(scheduleId);
+    } else if (actionId == 'ACTION_SNOOZE') {
+      await scheduleAt(
+        id: scheduleId + 10000,
+        name: name,
+        doseSummary: doseSummary,
+        timeStr: DateFormat('HH:mm').format(DateTime.now().add(const Duration(minutes: 10))),
+        scheduledDateTime: DateTime.now().add(const Duration(minutes: 10)),
+        isLiquid: isLiquid,
+        language: language,
+      );
+    }
+  }
+
   Future<void> scheduleAt({
     required int id,
-    required String title,
-    required String body,
+    required String name,
+    required String doseSummary,
+    required String timeStr,
     required DateTime scheduledDateTime,
     required bool isLiquid,
+    required String language,
   }) async {
     final now = DateTime.now();
     if (scheduledDateTime.isBefore(now)) return;
 
     final tzTime = tz.TZDateTime.from(scheduledDateTime, tz.local);
+    final isEn = language == 'en';
 
     final androidDetails = AndroidNotificationDetails(
       isLiquid ? 'med_liquid_channel' : 'med_solid_channel',
@@ -78,9 +126,19 @@ class NotifService {
       priority: Priority.high,
       playSound: true,
       enableVibration: true,
+      actions: <AndroidNotificationAction>[
+        AndroidNotificationAction('ACTION_SKIP', isEn ? 'Skip' : 'Lewati', showsUserInterface: false, cancelNotification: true),
+        AndroidNotificationAction('ACTION_SNOOZE', isEn ? 'Snooze' : 'Tunda', showsUserInterface: false, cancelNotification: true),
+        AndroidNotificationAction('ACTION_TAKE', isEn ? 'Take' : 'Minum', showsUserInterface: false, cancelNotification: true),
+      ],
     );
 
     final details = NotificationDetails(android: androidDetails);
+
+    final title = isEn ? "Hi, it's time for your medication." : "Halo, waktunya minum obat.";
+    final body = isEn 
+        ? "Take your $timeStr med ($name • $doseSummary)" 
+        : "Minum obat pukul $timeStr ($name • $doseSummary)";
 
     try {
       await _plugin.zonedSchedule(
@@ -90,10 +148,36 @@ class NotifService {
         scheduledDate: tzTime,
         notificationDetails: details,
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        payload: 'medId|id|$isLiquid|$name|$doseSummary',
       );
-    } catch (e) {
-      debugPrint('Schedule error: $e');
+    } catch (_) {
+       await _plugin.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: tzTime,
+        notificationDetails: details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        payload: 'medId|id|$isLiquid|$name|$doseSummary',
+      );
     }
+  }
+
+  Future<void> showInstantTest({required bool isLiquid, required String language}) async {
+    const androidDetails = AndroidNotificationDetails(
+      'med_solid_channel', 'Test',
+      actions: <AndroidNotificationAction>[
+        AndroidNotificationAction('ACTION_SKIP', 'Skip/Lewati'),
+        AndroidNotificationAction('ACTION_SNOOZE', 'Snooze/Tunda'),
+        AndroidNotificationAction('ACTION_TAKE', 'Take/Minum'),
+      ],
+    );
+    await _plugin.show(
+      id: 999,
+      title: 'Test Notification',
+      body: 'Testing actions...',
+      notificationDetails: const NotificationDetails(android: androidDetails),
+    );
   }
 
   /// Jadwalkan seri dosis sesuai stok (bukan tanpa batas)
@@ -124,8 +208,10 @@ class NotifService {
       final notifId = medicationId * 1000 + i;
       await scheduleAt(
         id: notifId,
-        title: 'Waktunya Minum $name',
-        body: doseSummary,
+        name: name,
+        doseSummary: doseSummary,
+        timeStr: timeStr,
+        language: 'id', // Needs to pass language or context
         scheduledDateTime: target,
         isLiquid: isLiquid,
       );

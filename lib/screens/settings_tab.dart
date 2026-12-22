@@ -26,10 +26,12 @@ class SettingsTab extends StatelessWidget {
     final target = DateTime.now().add(const Duration(seconds: 5));
     await NotifService.instance.scheduleAt(
       id: id,
-      title: title,
-      body: body,
+      name: title,
+      doseSummary: body,
+      timeStr: 'Test',
       scheduledDateTime: target,
       isLiquid: isLiquid,
+      language: language,
     );
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

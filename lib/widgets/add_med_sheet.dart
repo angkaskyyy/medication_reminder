@@ -41,6 +41,10 @@ class _AddMedSheetState extends State<AddMedSheet> {
     'Puyer / Sachet',
   ];
 
+  List<String> get _translatedForms => widget.language == 'en'
+      ? ['Tablet', 'Capsule', 'Syrup', 'Drops', 'Powder / Sachet']
+      : _forms;
+
   final List<String> _instructions = [
     'Sesudah makan',
     'Sebelum makan',
@@ -49,6 +53,10 @@ class _AddMedSheetState extends State<AddMedSheet> {
     'Kocok dahulu',
     'Kustom',
   ];
+
+  List<String> get _translatedInstructions => widget.language == 'en'
+      ? ['After meal', 'Before meal', 'With meal', 'Before sleep', 'Shake well', 'Custom']
+      : _instructions;
 
   String get _unitForForm {
     switch (_selectedForm) {
@@ -257,7 +265,7 @@ class _AddMedSheetState extends State<AddMedSheet> {
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: _forms.map((form) {
+              children: _translatedForms.map((form) {
                 final selected = _selectedForm == form;
                 return ChoiceChip(
                   label: Text(form),
@@ -375,7 +383,7 @@ class _AddMedSheetState extends State<AddMedSheet> {
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: _instructions.map((inst) {
+              children: _translatedInstructions.map((inst) {
                 final selected = _selectedInstruction == inst;
                 return ChoiceChip(
                   label: Text(inst),
