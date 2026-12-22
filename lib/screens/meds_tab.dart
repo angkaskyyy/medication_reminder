@@ -37,14 +37,64 @@ class MedsTabState extends State<MedsTab> {
     }
   }
 
-  void reload() {
-    loadMeds();
+  Future<void> reload() async {
+    await loadMeds();
   }
 
-  Future<void> _deleteMed(int id) async {
-    await DbHelper.instance.deleteMedicationPermanently(id);
-    await loadMeds();
-    widget.onRefresh();
+  Future<void> _deleteMed(Medication med) async {
+    if (med.id == null) return;
+    final isEn = widget.language == 'en';
+    final textColor = widget.isDark ? Colors.white : const Color(0xFF0F172A);
+    final subColor = widget.isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569);
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: widget.isDark ? const Color(0xFF1E293B) : Colors.white,
+        title: Text(
+          isEn ? 'Delete Medication History?' : 'Hapus Riwayat Obat?',
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            color: textColor,
+          ),
+        ),
+        content: Text(
+          isEn
+              ? 'Are you sure you want to delete "${med.name}"? This action will permanently remove all schedules and intake history for this medication and cannot be undone.'
+              : 'Apakah Anda yakin ingin menghapus "${med.name}"? Tindakan ini akan menghapus seluruh jadwal serta riwayat konsumsi obat ini secara permanen dan tidak dapat dibatalkan.',
+          style: TextStyle(
+            color: subColor,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(
+              isEn ? 'Cancel' : 'Batal',
+              style: TextStyle(color: subColor),
+            ),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFFF766C),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(isEn ? 'Delete' : 'Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await DbHelper.instance.deleteMedicationPermanently(med.id!);
+      await loadMeds();
+      widget.onRefresh();
+    }
   }
 
   void _openAddSheet(Medication? med) {
@@ -103,8 +153,8 @@ class MedsTabState extends State<MedsTab> {
                             onPressed: () => _openAddSheet(med),
                           ),
                           IconButton(
-                            icon: const Icon(Icons.delete, color: Colors.red),
-                            onPressed: () => _deleteMed(med.id!),
+                            icon: const Icon(Icons.delete, color: Color(0xFFFF766C)),
+                            onPressed: () => _deleteMed(med),
                           ),
                         ],
                       ),
@@ -119,3 +169,4 @@ class MedsTabState extends State<MedsTab> {
     );
   }
 }
+
