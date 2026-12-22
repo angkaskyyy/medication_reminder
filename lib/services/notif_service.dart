@@ -18,7 +18,7 @@ class NotifService {
 
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
     const initSettings = InitializationSettings(android: androidInit);
-    await _plugin.initialize(initSettings);
+    await _plugin.initialize(settings: initSettings);
 
     final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
@@ -53,14 +53,12 @@ class NotifService {
 
     try {
       await _plugin.zonedSchedule(
-        id,
-        title,
-        body,
-        tzTime,
-        details,
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: tzTime,
+        notificationDetails: details,
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
       );
     } catch (e) {
       debugPrint('Schedule error: $e');
@@ -105,7 +103,7 @@ class NotifService {
 
   Future<void> cancelSeries(int medicationId, {int maxDoses = 120}) async {
     for (int i = 0; i < maxDoses; i++) {
-      await _plugin.cancel(medicationId * 1000 + i);
+      await _plugin.cancel(id: medicationId * 1000 + i);
     }
   }
 }
