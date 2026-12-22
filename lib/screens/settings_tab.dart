@@ -1,8 +1,6 @@
-import 'about_screen.dart';
-
 import 'package:flutter/material.dart';
+import 'about_screen.dart';
 import '../services/notif_service.dart';
-import '../theme/app_theme.dart';
 
 class SettingsTab extends StatelessWidget {
   final bool isDark;
@@ -48,185 +46,132 @@ class SettingsTab extends StatelessWidget {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final isEn = language == 'en';
-    final textColor = isDark ? Colors.white : const Color(0xFF0F172A);
-    final inactiveBg =
-        isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9);
-
-    return SafeArea(
-      bottom: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
+  void _showLanguageBottomSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          LiquidGlassCard(
-            isDark: isDark,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isEn ? 'Appearance Theme' : 'Tema Tampilan',
-                  style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: textColor),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _choiceBtn(
-                        label: isEn ? 'Dark' : 'Gelap',
-                        selected: isDark,
-                        inactiveBg: inactiveBg,
-                        textColor: textColor,
-                        onTap: () => onThemeChanged(true),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _choiceBtn(
-                        label: isEn ? 'Light' : 'Terang',
-                        selected: !isDark,
-                        inactiveBg: inactiveBg,
-                        textColor: textColor,
-                        onTap: () => onThemeChanged(false),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+          ListTile(
+            title: const Text('Indonesia'),
+            onTap: () {
+              onLanguageChanged('id');
+              Navigator.pop(context);
+            },
           ),
-          const SizedBox(height: 16),
-          LiquidGlassCard(
-            isDark: isDark,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Bahasa / Language',
-                  style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: textColor),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _choiceBtn(
-                        label: 'Indonesia',
-                        selected: !isEn,
-                        inactiveBg: inactiveBg,
-                        textColor: textColor,
-                        onTap: () => onLanguageChanged('id'),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _choiceBtn(
-                        label: 'English',
-                        selected: isEn,
-                        inactiveBg: inactiveBg,
-                        textColor: textColor,
-                        onTap: () => onLanguageChanged('en'),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          LiquidGlassCard(
-            isDark: isDark,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isEn ? 'Testing & System' : 'Pengujian & Sistem',
-                  style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: textColor),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => _testNotification(
-                          context,
-                          id: 9991,
-                          title: isEn ? 'Liquid Test' : 'Tes Obat Cair',
-                          body: '5 ml • Kocok dahulu',
-                          isLiquid: true,
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF4FD1C5),
-                          side: const BorderSide(color: Color(0xFF4FD1C5)),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14)),
-                        ),
-                        child: Text(isEn ? 'Test Liquid' : 'Tes Cair'),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => _testNotification(
-                          context,
-                          id: 9992,
-                          title: isEn ? 'Solid Test' : 'Tes Obat Padat',
-                          body: '1 Tablet • Sesudah makan',
-                          isLiquid: false,
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF4FD1C5),
-                          side: const BorderSide(color: Color(0xFF4FD1C5)),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14)),
-                        ),
-                        child: Text(isEn ? 'Test Solid' : 'Tes Padat'),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+          ListTile(
+            title: const Text('English'),
+            onTap: () {
+              onLanguageChanged('en');
+              Navigator.pop(context);
+            },
           ),
         ],
       ),
     );
   }
 
-  Widget _choiceBtn({
-    required String label,
-    required bool selected,
-    required Color inactiveBg,
-    required Color textColor,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: BoxDecoration(
-          color: selected ? const Color(0xFF3B82F6) : inactiveBg,
-          borderRadius: BorderRadius.circular(14),
+  void _showThemeBottomSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            title: Text(language == 'en' ? 'Light' : 'Terang'),
+            onTap: () {
+              onThemeChanged(false);
+              Navigator.pop(context);
+            },
+          ),
+          ListTile(
+            title: Text(language == 'en' ? 'Dark' : 'Gelap'),
+            onTap: () {
+              onThemeChanged(true);
+              Navigator.pop(context);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showTestNotificationBottomSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            title: Text(language == 'en' ? 'Liquid Test' : 'Tes Cair'),
+            onTap: () {
+              _testNotification(context, id: 9991, title: language == 'en' ? 'Liquid Test' : 'Tes Obat Cair', body: '5 ml • Kocok dahulu', isLiquid: true);
+              Navigator.pop(context);
+            },
+          ),
+          ListTile(
+            title: Text(language == 'en' ? 'Solid Test' : 'Tes Padat'),
+            onTap: () {
+              _testNotification(context, id: 9992, title: language == 'en' ? 'Solid Test' : 'Tes Obat Padat', body: '1 Tablet • Sesudah makan', isLiquid: false);
+              Navigator.pop(context);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isEn = language == 'en';
+
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        _buildMenuCard(
+          context,
+          icon: Icons.dark_mode_rounded,
+          title: isEn ? 'Appearance Theme' : 'Tema Tampilan',
+          subtitle: isDark ? (isEn ? 'Dark' : 'Gelap') : (isEn ? 'Light' : 'Terang'),
+          onTap: () => _showThemeBottomSheet(context),
         ),
-        alignment: Alignment.center,
-        child: Text(
-          label,
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : textColor,
+        _buildMenuCard(
+          context,
+          icon: Icons.language_rounded,
+          title: isEn ? 'Language' : 'Bahasa',
+          subtitle: isEn ? 'English' : 'Indonesia',
+          onTap: () => _showLanguageBottomSheet(context),
+        ),
+        _buildMenuCard(
+          context,
+          icon: Icons.notifications_active_rounded,
+          title: isEn ? 'Notification Test' : 'Tes Notifikasi',
+          subtitle: isEn ? 'Test liquid/solid' : 'Tes cair/padat',
+          onTap: () => _showTestNotificationBottomSheet(context),
+        ),
+        _buildMenuCard(
+          context,
+          icon: Icons.info_outline_rounded,
+          title: isEn ? 'About App' : 'Tentang Aplikasi',
+          subtitle: 'v0.1.beta1',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => AboutScreen(isDark: isDark, language: language)),
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _buildMenuCard(BuildContext context, {required IconData icon, required String title, required String subtitle, required VoidCallback onTap}) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: ListTile(
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: onTap,
       ),
     );
   }
