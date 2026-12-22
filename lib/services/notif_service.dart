@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:intl/intl.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
@@ -41,21 +42,23 @@ class NotifService {
     await androidPlugin?.requestExactAlarmsPermission();
     await androidPlugin?.createNotificationChannel(
       const AndroidNotificationChannel(
-        'med_solid_channel',
+        'med_solid_channel_v2',
         'Pengingat Obat Padat',
         description: 'Notifikasi jadwal minum tablet, kapsul, dan puyer',
         importance: Importance.max,
         playSound: true,
+        sound: RawResourceAndroidNotificationSound('shake_solid'),
         enableVibration: true,
       ),
     );
     await androidPlugin?.createNotificationChannel(
       const AndroidNotificationChannel(
-        'med_liquid_channel',
+        'med_liquid_channel_v2',
         'Pengingat Obat Cair',
         description: 'Notifikasi jadwal minum sirup dan obat tetes',
         importance: Importance.max,
         playSound: true,
+        sound: RawResourceAndroidNotificationSound('shake_liquid'),
         enableVibration: true,
       ),
     );
@@ -119,12 +122,13 @@ class NotifService {
     final isEn = language == 'en';
 
     final androidDetails = AndroidNotificationDetails(
-      isLiquid ? 'med_liquid_channel' : 'med_solid_channel',
+      isLiquid ? 'med_liquid_channel_v2' : 'med_solid_channel_v2',
       isLiquid ? 'Pengingat Obat Cair' : 'Pengingat Obat Padat',
       channelDescription: 'Notifikasi jadwal minum obat Medical Reminder',
       importance: Importance.max,
       priority: Priority.high,
       playSound: true,
+      sound: RawResourceAndroidNotificationSound(isLiquid ? 'shake_liquid' : 'shake_solid'),
       enableVibration: true,
       actions: <AndroidNotificationAction>[
         AndroidNotificationAction('ACTION_SKIP', isEn ? 'Skip' : 'Lewati', showsUserInterface: false, cancelNotification: true),
@@ -147,25 +151,42 @@ class NotifService {
         body: body,
         scheduledDate: tzTime,
         notificationDetails: details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         payload: 'medId|id|$isLiquid|$name|$doseSummary',
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       );
-    } catch (_) {
-       await _plugin.zonedSchedule(
+    } on PlatformException catch (e) {
+      if (e.code == 'exact_alarms_not_permitted') {
+        await _plugin.zonedSchedule(
+          id: id,
+          title: title,
+          body: body,
+          scheduledDate: tzTime,
+          notificationDetails: details,
+          payload: 'medId|id|$isLiquid|$name|$doseSummary',
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        );
+      } else {
+        rethrow;
+      }
+    } catch (e) {
+      await _plugin.zonedSchedule(
         id: id,
         title: title,
         body: body,
         scheduledDate: tzTime,
         notificationDetails: details,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         payload: 'medId|id|$isLiquid|$name|$doseSummary',
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );
     }
   }
 
   Future<void> showInstantTest({required bool isLiquid, required String language}) async {
-    const androidDetails = AndroidNotificationDetails(
-      'med_solid_channel', 'Test',
+    final androidDetails = AndroidNotificationDetails(
+      isLiquid ? 'med_liquid_channel_v2' : 'med_solid_channel_v2',
+      'Test',
+      sound: RawResourceAndroidNotificationSound(isLiquid ? 'shake_liquid' : 'shake_solid'),
+      playSound: true,
       actions: <AndroidNotificationAction>[
         AndroidNotificationAction('ACTION_SKIP', 'Skip/Lewati'),
         AndroidNotificationAction('ACTION_SNOOZE', 'Snooze/Tunda'),
@@ -176,7 +197,17 @@ class NotifService {
       id: 999,
       title: 'Test Notification',
       body: 'Testing actions...',
-      notificationDetails: const NotificationDetails(android: androidDetails),
+      notificationDetails: NotificationDetails(android: androidDetails),
+    );
+
+    await scheduleAt(
+      id: 888,
+      name: 'Test Obat',
+      doseSummary: '1 tablet',
+      timeStr: 'Test',
+      scheduledDateTime: DateTime.now().add(const Duration(seconds: 5)),
+      isLiquid: isLiquid,
+      language: language,
     );
   }
 
