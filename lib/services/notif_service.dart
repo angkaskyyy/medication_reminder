@@ -41,9 +41,9 @@ class NotifService {
     await androidPlugin?.requestExactAlarmsPermission();
     await androidPlugin?.createNotificationChannel(
       const AndroidNotificationChannel(
-        'med_solid_channel_v3',
-        'Pengingat Obat Padat',
-        description: 'Notifikasi jadwal minum tablet, kapsul, dan puyer',
+        'medication_reminder_v5',
+        'Pengingat Jadwal Obat',
+        description: 'Notifikasi jadwal minum obat',
         importance: Importance.max,
         playSound: true,
         sound: RawResourceAndroidNotificationSound('shake_solid'),
@@ -52,22 +52,13 @@ class NotifService {
     );
     await androidPlugin?.createNotificationChannel(
       const AndroidNotificationChannel(
-        'med_liquid_channel_v3',
-        'Pengingat Obat Cair',
-        description: 'Notifikasi jadwal minum sirup dan obat tetes',
-        importance: Importance.max,
-        playSound: true,
-        sound: RawResourceAndroidNotificationSound('shake_liquid'),
-        enableVibration: true,
-      ),
-    );
-    await androidPlugin?.createNotificationChannel(
-      const AndroidNotificationChannel(
         'general_reminder_channel',
         'Pengingat Umum & Stok',
         description: 'Peringatan stok obat menipis dan ringkasan harian',
-        importance: Importance.high,
+        importance: Importance.max,
         playSound: true,
+        enableVibration: true,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
       ),
     );
   }
@@ -124,13 +115,13 @@ class NotifService {
     final isEn = language == 'en';
 
     final androidDetails = AndroidNotificationDetails(
-      isLiquid ? 'med_liquid_channel_v3' : 'med_solid_channel_v3',
-      isLiquid ? 'Pengingat Obat Cair' : 'Pengingat Obat Padat',
+      'medication_reminder_v5',
+      'Pengingat Jadwal Obat',
       channelDescription: 'Notifikasi jadwal minum obat Medical Reminder',
       importance: Importance.max,
       priority: Priority.high,
       playSound: true,
-      sound: RawResourceAndroidNotificationSound(isLiquid ? 'shake_liquid' : 'shake_solid'),
+      sound: const RawResourceAndroidNotificationSound('shake_solid'),
       enableVibration: true,
       actions: <AndroidNotificationAction>[
         AndroidNotificationAction('ACTION_SKIP', isEn ? 'Skip' : 'Lewati', showsUserInterface: false, cancelNotification: true),
@@ -142,10 +133,12 @@ class NotifService {
     final details = NotificationDetails(android: androidDetails);
     final fallbackDetails = NotificationDetails(
       android: AndroidNotificationDetails(
-        isLiquid ? 'med_liquid_channel_v3' : 'med_solid_channel_v3',
-        isLiquid ? 'Pengingat Obat Cair' : 'Pengingat Obat Padat',
+        'medication_reminder_v5',
+        'Pengingat Jadwal Obat',
         importance: Importance.max,
         priority: Priority.high,
+        playSound: true,
+        sound: const RawResourceAndroidNotificationSound('shake_solid'),
       ),
     );
 
@@ -180,10 +173,12 @@ class NotifService {
 
   Future<void> showInstantTest({required bool isLiquid, required String language}) async {
     final androidDetails = AndroidNotificationDetails(
-      isLiquid ? 'med_liquid_channel_v2' : 'med_solid_channel_v2',
-      'Test',
-      sound: RawResourceAndroidNotificationSound(isLiquid ? 'shake_liquid' : 'shake_solid'),
+      'medication_reminder_v5',
+      'Pengingat Jadwal Obat',
+      importance: Importance.max,
+      priority: Priority.high,
       playSound: true,
+      sound: const RawResourceAndroidNotificationSound('shake_solid'),
       actions: <AndroidNotificationAction>[
         AndroidNotificationAction('ACTION_SKIP', 'Skip/Lewati'),
         AndroidNotificationAction('ACTION_SNOOZE', 'Snooze/Tunda'),
@@ -205,8 +200,12 @@ class NotifService {
         body: 'Testing actions...',
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
-            isLiquid ? 'med_liquid_channel_v3' : 'med_solid_channel_v3',
-            'Test',
+            'medication_reminder_v5',
+            'Pengingat Jadwal Obat',
+            importance: Importance.max,
+            priority: Priority.high,
+            playSound: true,
+            sound: const RawResourceAndroidNotificationSound('shake_solid'),
           ),
         ),
       );
