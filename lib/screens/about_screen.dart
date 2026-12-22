@@ -62,7 +62,7 @@ class AboutScreen extends StatelessWidget {
               title: Text(isEn ? 'Check for updates' : 'Periksa pembaruan'),
               trailing: const Icon(Icons.open_in_new_rounded),
               onTap: () async {
-                final url = Uri.parse('https://github.com/AtmaAnantara/medical_reminder/releases');
+                final url = Uri.parse('https://github.com/angkaskyyy/medical_reminder/releases');
                 if (await canLaunchUrl(url)) {
                   await launchUrl(url, mode: LaunchMode.externalApplication);
                 }
