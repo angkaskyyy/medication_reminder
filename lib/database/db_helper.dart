@@ -129,6 +129,12 @@ class DbHelper {
       final wasTaken =
           current.isNotEmpty && current.first['status'] == 'TAKEN';
 
+      // Baca dose
+      final medRows = await txn.query('medications',
+          columns: ['dose'], where: 'id = ?', whereArgs: [medicationId]);
+      final doseVal = (medRows.first['dose'] as num?)?.toDouble() ?? 1.0;
+      final doseQty = doseVal.ceil() > 0 ? doseVal.ceil() : 1;
+
       await txn.update(
         'schedules',
         {'status': 'TAKEN', 'taken_at': takenAt},
@@ -138,22 +144,85 @@ class DbHelper {
 
       if (!wasTaken) {
         await txn.rawUpdate(
-          'UPDATE medications SET stock = MAX(0, stock - 1) WHERE id = ?',
-          [medicationId],
+          'UPDATE medications SET stock = MAX(0, stock - ?) WHERE id = ?',
+          [doseQty, medicationId],
         );
       }
     });
   }
 
-  /// Tandai SKIPPED
-  Future<void> markAsSkipped(int scheduleId) async {
+  /// Undo TAKEN, kembalikan stok
+  Future<void> unmarkTaken({
+    required int scheduleId,
+    required int medicationId,
+  }) async {
     final db = await database;
-    await db.update(
-      'schedules',
-      {'status': 'SKIPPED', 'taken_at': null},
-      where: 'id = ?',
-      whereArgs: [scheduleId],
-    );
+    await db.transaction((txn) async {
+      final current = await txn.query(
+        'schedules',
+        columns: ['status'],
+        where: 'id = ?',
+        whereArgs: [scheduleId],
+      );
+      final wasTaken =
+          current.isNotEmpty && current.first['status'] == 'TAKEN';
+
+      if (wasTaken) {
+        final medRows = await txn.query('medications',
+            columns: ['dose'], where: 'id = ?', whereArgs: [medicationId]);
+        final doseVal = (medRows.first['dose'] as num?)?.toDouble() ?? 1.0;
+        final doseQty = doseVal.ceil() > 0 ? doseVal.ceil() : 1;
+
+        await txn.update(
+          'schedules',
+          {'status': 'PENDING', 'taken_at': null},
+          where: 'id = ?',
+          whereArgs: [scheduleId],
+        );
+
+        await txn.rawUpdate(
+          'UPDATE medications SET stock = stock + ? WHERE id = ?',
+          [doseQty, medicationId],
+        );
+      }
+    });
+  }
+
+  /// Tandai SKIPPED, kembalikan stok jika sebelumnya TAKEN
+  Future<void> markAsSkipped({
+    required int scheduleId,
+    required int medicationId,
+  }) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final current = await txn.query(
+        'schedules',
+        columns: ['status'],
+        where: 'id = ?',
+        whereArgs: [scheduleId],
+      );
+      final wasTaken =
+          current.isNotEmpty && current.first['status'] == 'TAKEN';
+
+      if (wasTaken) {
+        final medRows = await txn.query('medications',
+            columns: ['dose'], where: 'id = ?', whereArgs: [medicationId]);
+        final doseVal = (medRows.first['dose'] as num?)?.toDouble() ?? 1.0;
+        final doseQty = doseVal.ceil() > 0 ? doseVal.ceil() : 1;
+
+        await txn.rawUpdate(
+          'UPDATE medications SET stock = stock + ? WHERE id = ?',
+          [doseQty, medicationId],
+        );
+      }
+
+      await txn.update(
+        'schedules',
+        {'status': 'SKIPPED', 'taken_at': null},
+        where: 'id = ?',
+        whereArgs: [scheduleId],
+      );
+    });
   }
 
   /// Edit obat & perbarui jadwal yang masih PENDING

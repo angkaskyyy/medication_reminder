@@ -92,7 +92,10 @@ class NotifService {
         takenAt: nowStr,
       );
     } else if (actionId == 'ACTION_SKIP') {
-      await DbHelper.instance.markAsSkipped(scheduleId);
+      await DbHelper.instance.markAsSkipped(
+        scheduleId: scheduleId,
+        medicationId: medId,
+      );
     } else if (actionId == 'ACTION_SNOOZE') {
       await scheduleAt(
         id: scheduleId + 10000,

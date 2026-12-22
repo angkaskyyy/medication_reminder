@@ -51,10 +51,10 @@ class HomeTab extends StatelessWidget {
       int.tryParse(parts[1]) ?? 0,
     );
 
-    final diffMinutes = now.difference(scheduledDt).inMinutes;
+    final diffMinutes = now.difference(scheduledDt).inMinutes.abs();
     final nowStr = DateFormat('HH:mm').format(now);
 
-    // Jika belum lewat atau terlambat <= 30 menit: langsung simpan tanpa popup
+    // Jika selisih <= 30 menit: langsung simpan tanpa popup
     if (diffMinutes <= 30) {
       await DbHelper.instance.markAsTaken(
         scheduleId: item.id!,
@@ -65,7 +65,7 @@ class HomeTab extends StatelessWidget {
       return;
     }
 
-    // Jika terlambat > 30 menit: tampilkan pilihan waktu seperti Medisafe
+    // Jika selisih > 30 menit: tampilkan pilihan waktu
     final chosenTime = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
@@ -82,9 +82,7 @@ class HomeTab extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isEn
-                      ? 'When did you take your meds?'
-                      : 'Kapan obat ini diminum?',
+                  isEn ? 'When did you take your meds?' : 'Kapan obat ini diminum?',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
@@ -93,30 +91,25 @@ class HomeTab extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 ListTile(
-                  leading: const Icon(Icons.alarm_on_rounded,
-                      color: Color(0xFF4FD1C5)),
+                  leading: const Icon(Icons.alarm_on_rounded, color: Color(0xFF4FD1C5)),
                   title: Text(
-                    isEn
-                        ? 'On Time (${item.timeStr})'
-                        : 'Sesuai Jadwal (${item.timeStr})',
+                    isEn ? 'On Time (${item.timeStr})' : 'Sesuai Jadwal (${item.timeStr})',
                     style: TextStyle(color: textCol, fontWeight: FontWeight.w600),
                   ),
                   onTap: () => Navigator.pop(ctx, item.timeStr),
                 ),
                 ListTile(
-                  leading: const Icon(Icons.check_circle_outline_rounded,
-                      color: Color(0xFF4FD1C5)),
+                  leading: const Icon(Icons.check_circle_outline_rounded, color: Color(0xFF4FD1C5)),
                   title: Text(
-                    isEn ? 'Now ($nowStr)' : 'Sekarang ($nowStr)',
+                    isEn ? 'Now ($nowStr)' : 'Saat ini ($nowStr)',
                     style: TextStyle(color: textCol, fontWeight: FontWeight.w600),
                   ),
                   onTap: () => Navigator.pop(ctx, nowStr),
                 ),
                 ListTile(
-                  leading: const Icon(Icons.access_time_rounded,
-                      color: Color(0xFFFF766C)),
+                  leading: const Icon(Icons.access_time_rounded, color: Color(0xFFFF766C)),
                   title: Text(
-                    isEn ? 'Pick exact time' : 'Pilih jam spesifik',
+                    isEn ? 'Specific time' : 'Jam spesifik',
                     style: TextStyle(color: textCol, fontWeight: FontWeight.w600),
                   ),
                   onTap: () async {
@@ -124,14 +117,9 @@ class HomeTab extends StatelessWidget {
                       context: ctx,
                       initialTime: TimeOfDay.fromDateTime(now),
                     );
-                    if (ctx.mounted) {
-                      if (picked != null) {
-                        final fmt =
-                            '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
-                        Navigator.pop(ctx, fmt);
-                      } else {
-                        Navigator.pop(ctx);
-                      }
+                    if (ctx.mounted && picked != null) {
+                      final fmt = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+                      Navigator.pop(ctx, fmt);
                     }
                   },
                 ),
@@ -154,7 +142,10 @@ class HomeTab extends StatelessWidget {
 
   Future<void> _handleSkip(DoseSchedule item) async {
     if (item.id == null) return;
-    await DbHelper.instance.markAsSkipped(item.id!);
+    await DbHelper.instance.markAsSkipped(
+      scheduleId: item.id!,
+      medicationId: item.medicationId,
+    );
     onRefresh();
   }
 
@@ -599,13 +590,38 @@ class HomeTab extends StatelessWidget {
                         children: [
                           Expanded(
                             child: OutlinedButton.icon(
-                              onPressed: () => _handleTake(context, item),
-                              icon: const Icon(Icons.check_rounded, size: 17),
-                              label: Text(isEn ? 'Take' : 'Minum'),
+                              onPressed: item.status == 'TAKEN'
+                                  ? () async {
+                                      await DbHelper.instance.unmarkTaken(
+                                        scheduleId: item.id!,
+                                        medicationId: item.medicationId,
+                                      );
+                                      onRefresh();
+                                    }
+                                  : () => _handleTake(context, item),
+                              icon: Icon(
+                                item.status == 'TAKEN'
+                                    ? Icons.undo_rounded
+                                    : Icons.check_rounded,
+                                size: 15,
+                              ),
+                              label: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(item.status == 'TAKEN'
+                                    ? (isEn ? 'Undo' : 'Batalkan')
+                                    : (isEn ? 'Take' : 'Minum')),
+                              ),
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFF10B981),
-                                side:
-                                    const BorderSide(color: Color(0xFF10B981)),
+                                foregroundColor: item.status == 'TAKEN'
+                                    ? const Color(0xFFFF766C)
+                                    : const Color(0xFF10B981),
+                                side: BorderSide(
+                                  color: item.status == 'TAKEN'
+                                      ? const Color(0xFFFF766C)
+                                      : const Color(0xFF10B981),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 4, vertical: 10),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -615,12 +631,19 @@ class HomeTab extends StatelessWidget {
                           const SizedBox(width: 8),
                           Expanded(
                             child: OutlinedButton.icon(
-                              onPressed: () => _handleSkip(item),
-                              icon: const Icon(Icons.close_rounded, size: 17),
-                              label: Text(isEn ? 'Skip' : 'Lewati'),
+                              onPressed: item.status != 'TAKEN'
+                                  ? () => _handleSkip(item)
+                                  : null,
+                              icon: const Icon(Icons.close_rounded, size: 15),
+                              label: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(isEn ? 'Skip' : 'Lewati'),
+                              ),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: Colors.amber,
                                 side: const BorderSide(color: Colors.amber),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 4, vertical: 10),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -632,12 +655,17 @@ class HomeTab extends StatelessWidget {
                             child: OutlinedButton.icon(
                               onPressed: () => _handleEdit(context, item),
                               icon: const Icon(Icons.access_time_rounded,
-                                  size: 17),
-                              label: Text(isEn ? 'Edit' : 'Ubah'),
+                                  size: 15),
+                              label: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(isEn ? 'Edit' : 'Ubah'),
+                              ),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: const Color(0xFF4FD1C5),
                                 side:
                                     const BorderSide(color: Color(0xFF4FD1C5)),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 4, vertical: 10),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
