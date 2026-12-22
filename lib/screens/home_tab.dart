@@ -324,7 +324,7 @@ class HomeTab extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Text(
-                  'Medical Reminder',
+                  'Medication Reminder',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,

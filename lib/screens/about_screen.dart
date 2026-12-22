@@ -20,7 +20,7 @@ class AboutScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF020617) : Colors.white,
       appBar: AppBar(
-        title: Text(isEn ? 'About Medical Reminder' : 'Tentang Medical Reminder'),
+        title: Text(isEn ? 'About Medication Reminder' : 'Tentang Medication Reminder'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => Navigator.pop(context),
@@ -39,7 +39,7 @@ class AboutScreen extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             Text(
-              "Medical Reminder",
+              "Medication Reminder",
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,

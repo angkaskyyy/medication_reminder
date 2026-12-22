@@ -19,7 +19,7 @@ class MedicalReminderApp extends StatelessWidget {
       valueListenable: AppController.isDark,
       builder: (context, isDark, _) {
         return MaterialApp(
-          title: 'Medical Reminder',
+          title: 'Medication Reminder',
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
             brightness: isDark ? Brightness.dark : Brightness.light,
