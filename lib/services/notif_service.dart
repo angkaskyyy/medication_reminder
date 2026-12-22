@@ -42,7 +42,7 @@ class NotifService {
     await androidPlugin?.requestExactAlarmsPermission();
     await androidPlugin?.createNotificationChannel(
       const AndroidNotificationChannel(
-        'med_solid_channel_v2',
+        'med_solid_channel_v3',
         'Pengingat Obat Padat',
         description: 'Notifikasi jadwal minum tablet, kapsul, dan puyer',
         importance: Importance.max,
@@ -53,7 +53,7 @@ class NotifService {
     );
     await androidPlugin?.createNotificationChannel(
       const AndroidNotificationChannel(
-        'med_liquid_channel_v2',
+        'med_liquid_channel_v3',
         'Pengingat Obat Cair',
         description: 'Notifikasi jadwal minum sirup dan obat tetes',
         importance: Importance.max,
@@ -125,7 +125,7 @@ class NotifService {
     final isEn = language == 'en';
 
     final androidDetails = AndroidNotificationDetails(
-      isLiquid ? 'med_liquid_channel_v2' : 'med_solid_channel_v2',
+      isLiquid ? 'med_liquid_channel_v3' : 'med_solid_channel_v3',
       isLiquid ? 'Pengingat Obat Cair' : 'Pengingat Obat Padat',
       channelDescription: 'Notifikasi jadwal minum obat Medical Reminder',
       importance: Importance.max,
@@ -141,6 +141,14 @@ class NotifService {
     );
 
     final details = NotificationDetails(android: androidDetails);
+    final fallbackDetails = NotificationDetails(
+      android: AndroidNotificationDetails(
+        isLiquid ? 'med_liquid_channel_v3' : 'med_solid_channel_v3',
+        isLiquid ? 'Pengingat Obat Cair' : 'Pengingat Obat Padat',
+        importance: Importance.max,
+        priority: Priority.high,
+      ),
+    );
 
     final title = isEn ? "Hi, it's time for your medication." : "Halo, waktunya minum obat.";
     final body = isEn 
@@ -157,27 +165,14 @@ class NotifService {
         payload: 'medId|id|$isLiquid|$name|$doseSummary',
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       );
-    } on PlatformException catch (e) {
-      if (e.code == 'exact_alarms_not_permitted') {
-        await _plugin.zonedSchedule(
-          id: id,
-          title: title,
-          body: body,
-          scheduledDate: tzTime,
-          notificationDetails: details,
-          payload: 'medId|id|$isLiquid|$name|$doseSummary',
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        );
-      } else {
-        rethrow;
-      }
     } catch (e) {
+      // Fallback
       await _plugin.zonedSchedule(
         id: id,
         title: title,
         body: body,
         scheduledDate: tzTime,
-        notificationDetails: details,
+        notificationDetails: fallbackDetails,
         payload: 'medId|id|$isLiquid|$name|$doseSummary',
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );
@@ -196,12 +191,27 @@ class NotifService {
         AndroidNotificationAction('ACTION_TAKE', 'Take/Minum'),
       ],
     );
-    await _plugin.show(
-      id: 999,
-      title: 'Test Notification',
-      body: 'Testing actions...',
-      notificationDetails: NotificationDetails(android: androidDetails),
-    );
+    try {
+      await _plugin.show(
+        id: 999,
+        title: 'Test Notification',
+        body: 'Testing actions...',
+        notificationDetails: NotificationDetails(android: androidDetails),
+      );
+    } catch (e) {
+      // Fallback
+      await _plugin.show(
+        id: 999,
+        title: 'Test Notification',
+        body: 'Testing actions...',
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            isLiquid ? 'med_liquid_channel_v3' : 'med_solid_channel_v3',
+            'Test',
+          ),
+        ),
+      );
+    }
 
     await scheduleAt(
       id: 888,

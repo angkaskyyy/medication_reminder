@@ -159,6 +159,10 @@ class _AddMedSheetState extends State<AddMedSheet> {
         );
         await DbHelper.instance.updateMedication(updated);
         await NotifService.instance.cancelSeries(existing.id!);
+        
+        widget.onSaved();
+        if (mounted) Navigator.pop(context);
+
         await NotifService.instance.scheduleMedicationSeries(
           medicationId: existing.id!,
           name: updated.name,
@@ -183,6 +187,10 @@ class _AddMedSheetState extends State<AddMedSheet> {
         );
         final medId =
             await DbHelper.instance.insertMedicationWithSchedules(newMed);
+        
+        widget.onSaved();
+        if (mounted) Navigator.pop(context);
+
         await NotifService.instance.scheduleMedicationSeries(
           medicationId: medId,
           name: newMed.name,
@@ -193,9 +201,6 @@ class _AddMedSheetState extends State<AddMedSheet> {
           isLiquid: newMed.isLiquid,
         );
       }
-
-      widget.onSaved();
-      if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -469,13 +474,22 @@ class _AddMedSheetState extends State<AddMedSheet> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                 ),
-                child: Text(
-                  isEdit
-                      ? (isEn ? 'Save Changes' : 'Simpan Perubahan')
-                      : (isEn ? 'Save Schedule' : 'Simpan Pengingat'),
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w700),
-                ),
+                child: _isSaving
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : Text(
+                        isEdit
+                            ? (isEn ? 'Save Changes' : 'Simpan Perubahan')
+                            : (isEn ? 'Save Schedule' : 'Simpan Pengingat'),
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w700),
+                      ),
               ),
             ),
           ],
