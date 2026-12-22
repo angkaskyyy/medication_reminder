@@ -1,4 +1,4 @@
-package com.atma.reminder.medical_reminder
+package com.atma.reminder.medical
 
 import io.flutter.embedding.android.FlutterActivity
 

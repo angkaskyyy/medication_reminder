@@ -24,6 +24,37 @@ class NotifService {
         AndroidFlutterLocalNotificationsPlugin>();
     await androidPlugin?.requestNotificationsPermission();
     await androidPlugin?.requestExactAlarmsPermission();
+    await androidPlugin?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        'med_solid_channel',
+        'Pengingat Obat Padat',
+        description: 'Notifikasi jadwal minum tablet, kapsul, dan puyer',
+        importance: Importance.max,
+        playSound: true,
+        enableVibration: true,
+      ),
+    );
+    await androidPlugin?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        'med_liquid_channel',
+        'Pengingat Obat Cair',
+        description: 'Notifikasi jadwal minum sirup dan obat tetes',
+        importance: Importance.max,
+        playSound: true,
+        enableVibration: true,
+      ),
+    );
+    await androidPlugin?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        'general_reminder_channel',
+        'Pengingat Umum & Stok',
+        description: 'Peringatan stok obat menipis dan ringkasan harian',
+        importance: Importance.high,
+        playSound: true,
+      ),
+    );
+
+
   }
 
   /// Jadwalkan notifikasi pada waktu spesifik (DateTime)
