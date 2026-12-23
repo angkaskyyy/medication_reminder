@@ -1,17 +1,8 @@
 # medical_reminder
 
-A new Flutter project.
-
-## Getting Started
-
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Medication Reminder ad:alah aplikasi penginga minum obat dengan fitur:
+1. Pengingat jadwal minum obat lokal dengan alarm suara
+2. Pelacakan sisa stok obat dan riwayat konsumsi
+3. Dukungan tema Gelap/Terang serta Bahasa Indonesia & Inggris
+4. Free Software, tidak perlu berlangganan sama sekali
+5. Bebas iklan karena saya malas untuk menambahkan iklan wkwk
