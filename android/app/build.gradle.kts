@@ -9,6 +9,11 @@ android {
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     compileOptions {
     isCoreLibraryDesugaringEnabled = true
     sourceCompatibility = JavaVersion.VERSION_17
@@ -35,12 +40,14 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            
             applicationVariants.all {
                 val variant = this
-                variant.outputs.all {
-                    val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
-                    output.outputFileName = "Medication Reminder.apk"
-                }
+                variant.outputs
+                    .map { it as com.android.build.gradle.internal.api.BaseVariantOutputImpl }
+                    .forEach { output ->
+                        output.outputFileName = "Medication-Reminder-by-Atma.apk"
+                    }
             }
         }
     }

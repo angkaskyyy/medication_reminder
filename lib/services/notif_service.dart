@@ -1,7 +1,11 @@
+import 'dart:typed_data';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:intl/intl.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
+import 'package:audioplayers/audioplayers.dart';
+import 'package:vibration/vibration.dart';
 import '../database/db_helper.dart';
 
 @pragma('vm:entry-point')
@@ -15,6 +19,10 @@ class NotifService {
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
+
+  final AudioPlayer _audioPlayer = AudioPlayer();
+
+  final Int64List _vibrationPattern = Int64List.fromList([0, 500, 250, 500]);
 
   Future<void> init({String language = 'id'}) async {
     tz.initializeTimeZones();
@@ -40,14 +48,27 @@ class NotifService {
     await androidPlugin?.requestNotificationsPermission();
     await androidPlugin?.requestExactAlarmsPermission();
     await androidPlugin?.createNotificationChannel(
-      const AndroidNotificationChannel(
-        'medication_reminder_v5',
-        'Pengingat Jadwal Obat',
-        description: 'Notifikasi jadwal minum obat',
+      AndroidNotificationChannel(
+        'med_liquid_v7',
+        'Pengingat Obat Cair',
+        description: 'Notifikasi jadwal minum obat cair',
         importance: Importance.max,
         playSound: true,
-        sound: RawResourceAndroidNotificationSound('shake_solid'),
+        sound: const RawResourceAndroidNotificationSound('shake_liquid'),
         enableVibration: true,
+        vibrationPattern: _vibrationPattern,
+      ),
+    );
+    await androidPlugin?.createNotificationChannel(
+      AndroidNotificationChannel(
+        'med_solid_v7',
+        'Pengingat Obat Padat',
+        description: 'Notifikasi jadwal minum obat padat',
+        importance: Importance.max,
+        playSound: true,
+        sound: const RawResourceAndroidNotificationSound('shake_solid'),
+        enableVibration: true,
+        vibrationPattern: _vibrationPattern,
       ),
     );
     await androidPlugin?.createNotificationChannel(
@@ -109,20 +130,29 @@ class NotifService {
     required String language,
   }) async {
     final now = DateTime.now();
-    if (scheduledDateTime.isBefore(now)) return;
+    // If target is in the past or within 5 seconds, bump it by 2 seconds so it doesn't get ignored by OS/tz
+    DateTime adjustedTarget = scheduledDateTime;
+    if (adjustedTarget.isBefore(now.add(const Duration(seconds: 3)))) {
+      adjustedTarget = now.add(const Duration(seconds: 5));
+    }
 
-    final tzTime = tz.TZDateTime.from(scheduledDateTime, tz.local);
+    final tzTime = tz.TZDateTime.from(adjustedTarget, tz.local);
     final isEn = language == 'en';
 
+    final channelId = isLiquid ? 'med_liquid_v7' : 'med_solid_v7';
+    final channelName = isLiquid ? 'Pengingat Obat Cair' : 'Pengingat Obat Padat';
+    final soundName = isLiquid ? 'shake_liquid' : 'shake_solid';
+
     final androidDetails = AndroidNotificationDetails(
-      'medication_reminder_v5',
-      'Pengingat Jadwal Obat',
+      channelId,
+      channelName,
       channelDescription: 'Notifikasi jadwal minum obat Medical Reminder',
       importance: Importance.max,
       priority: Priority.high,
       playSound: true,
-      sound: const RawResourceAndroidNotificationSound('shake_solid'),
+      sound: RawResourceAndroidNotificationSound(soundName),
       enableVibration: true,
+      vibrationPattern: _vibrationPattern,
       actions: <AndroidNotificationAction>[
         AndroidNotificationAction('ACTION_SKIP', isEn ? 'Skip' : 'Lewati', showsUserInterface: false, cancelNotification: true),
         AndroidNotificationAction('ACTION_SNOOZE', isEn ? 'Snooze' : 'Tunda', showsUserInterface: false, cancelNotification: true),
@@ -133,12 +163,14 @@ class NotifService {
     final details = NotificationDetails(android: androidDetails);
     final fallbackDetails = NotificationDetails(
       android: AndroidNotificationDetails(
-        'medication_reminder_v5',
-        'Pengingat Jadwal Obat',
+        channelId,
+        channelName,
         importance: Importance.max,
         priority: Priority.high,
         playSound: true,
-        sound: const RawResourceAndroidNotificationSound('shake_solid'),
+        sound: RawResourceAndroidNotificationSound(soundName),
+        enableVibration: true,
+        vibrationPattern: _vibrationPattern,
       ),
     );
 
@@ -154,7 +186,7 @@ class NotifService {
         body: body,
         scheduledDate: tzTime,
         notificationDetails: details,
-        payload: 'medId|id|$isLiquid|$name|$doseSummary',
+        payload: '$id|$id|$isLiquid|$name|$doseSummary',
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       );
     } catch (e) {
@@ -165,47 +197,74 @@ class NotifService {
         body: body,
         scheduledDate: tzTime,
         notificationDetails: fallbackDetails,
-        payload: 'medId|id|$isLiquid|$name|$doseSummary',
+        payload: '$id|$id|$isLiquid|$name|$doseSummary',
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );
     }
   }
 
   Future<void> showInstantTest({required bool isLiquid, required String language}) async {
+    final channelId = isLiquid ? 'med_liquid_v7' : 'med_solid_v7';
+    final channelName = isLiquid ? 'Pengingat Obat Cair' : 'Pengingat Obat Padat';
+    final soundName = isLiquid ? 'shake_liquid' : 'shake_solid';
+
+    // 1. Play audio via AudioPlayer using asset path
+    try {
+      await _audioPlayer.stop();
+      await _audioPlayer.play(AssetSource('audio/$soundName.ogg'));
+    } catch (_) {}
+
+    // 2. Vibrate via Vibration package & HapticFeedback
+    try {
+      final hasVibrator = await Vibration.hasVibrator();
+      if (hasVibrator == true) {
+        await Vibration.vibrate(pattern: [0, 500, 250, 500]);
+      } else {
+        HapticFeedback.vibrate();
+      }
+    } catch (_) {
+      HapticFeedback.vibrate();
+    }
+
+    final isEn = language == 'en';
     final androidDetails = AndroidNotificationDetails(
-      'medication_reminder_v5',
-      'Pengingat Jadwal Obat',
+      channelId,
+      channelName,
       importance: Importance.max,
       priority: Priority.high,
       playSound: true,
-      sound: const RawResourceAndroidNotificationSound('shake_solid'),
+      sound: RawResourceAndroidNotificationSound(soundName),
+      enableVibration: true,
+      vibrationPattern: _vibrationPattern,
       actions: <AndroidNotificationAction>[
-        AndroidNotificationAction('ACTION_SKIP', 'Skip/Lewati'),
-        AndroidNotificationAction('ACTION_SNOOZE', 'Snooze/Tunda'),
-        AndroidNotificationAction('ACTION_TAKE', 'Take/Minum'),
+        AndroidNotificationAction('ACTION_SKIP', isEn ? 'Skip' : 'Lewati', showsUserInterface: false, cancelNotification: true),
+        AndroidNotificationAction('ACTION_SNOOZE', isEn ? 'Snooze' : 'Tunda', showsUserInterface: false, cancelNotification: true),
+        AndroidNotificationAction('ACTION_TAKE', isEn ? 'Take' : 'Minum', showsUserInterface: false, cancelNotification: true),
       ],
     );
     try {
       await _plugin.show(
         id: 999,
-        title: 'Test Notification',
-        body: 'Testing actions...',
+        title: isEn ? 'Instant Test Notification' : 'Tes Notifikasi Langsung',
+        body: isEn ? 'Testing sound and vibration...' : 'Menguji suara dan getar...',
         notificationDetails: NotificationDetails(android: androidDetails),
       );
     } catch (e) {
       // Fallback
       await _plugin.show(
         id: 999,
-        title: 'Test Notification',
-        body: 'Testing actions...',
+        title: isEn ? 'Instant Test Notification' : 'Tes Notifikasi Langsung',
+        body: isEn ? 'Testing sound and vibration...' : 'Menguji suara dan getar...',
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
-            'medication_reminder_v5',
-            'Pengingat Jadwal Obat',
+            channelId,
+            channelName,
             importance: Importance.max,
             priority: Priority.high,
             playSound: true,
-            sound: const RawResourceAndroidNotificationSound('shake_solid'),
+            sound: RawResourceAndroidNotificationSound(soundName),
+            enableVibration: true,
+            vibrationPattern: _vibrationPattern,
           ),
         ),
       );
@@ -213,8 +272,8 @@ class NotifService {
 
     await scheduleAt(
       id: 888,
-      name: 'Test Obat',
-      doseSummary: '1 tablet',
+      name: isEn ? 'Test Medication' : 'Tes Obat',
+      doseSummary: isLiquid ? '5 ml • Kocok dahulu' : '1 Tablet • Sesudah makan',
       timeStr: 'Test',
       scheduledDateTime: DateTime.now().add(const Duration(seconds: 5)),
       isLiquid: isLiquid,
