@@ -1,4 +1,5 @@
-# medical_reminder
+# medication_reminder
+Medication Reminder by Atma
 
 Medication Reminder adalah aplikasi penginga minum obat dengan fitur:
 1. Pengingat jadwal minum obat lokal dengan alarm suara
